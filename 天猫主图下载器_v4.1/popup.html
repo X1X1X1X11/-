@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>天猫主图下载器 V4.1</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">天猫主图下载器 <span class="version-badge">V4.1</span></h1>
+
+    <div class="info-table">
+      <div class="table-row">
+        <div class="table-label">店铺</div>
+        <div class="table-value">
+          <input type="text" id="shopInput" readonly>
+        </div>
+      </div>
+      <div class="table-row">
+        <div class="table-label">产品</div>
+        <div class="table-value">
+          <input type="text" id="productInput" readonly>
+        </div>
+      </div>
+      <div class="table-row">
+        <div class="table-label">分类</div>
+        <div class="table-value">
+          <input type="text" id="categoryInput" readonly>
+        </div>
+      </div>
+    </div>
+
+    <div class="button-row">
+      <button id="fetchGalleryBtn" class="btn btn-green">获取图集</button>
+      <button id="fetchLongImageBtn" class="btn btn-purple">获取详情页长图</button>
+    </div>
+
+    <div class="button-row">
+      <button id="fetchAllBtn" class="btn btn-cyan">一键获取</button>
+      <button id="saveBtn" class="btn btn-orange" disabled>保存本地</button>
+    </div>
+
+    <div id="detailCount" class="detail-count" style="display:none">（0张）</div>
+
+    <div id="status" class="status">*已识别到商品页面，点击按钮开始获取</div>
+
+    <div id="progressBarContainer" class="progress-container" style="display:none">
+      <div id="progressBar" class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="progressText" class="progress-text">0%</div>
+      <button id="stopBtn" class="btn btn-red-small" style="display:none">停止采集</button>
+    </div>
+
+    <div class="location-section">
+      <div class="section-row">
+        <div class="section-label">本地位置</div>
+        <div class="section-value">
+          <span id="locationPath"></span>
+        </div>
+        <button id="selectLocationBtn" class="btn btn-blue-small">选择位置</button>
+      </div>
+    </div>
+
+    <div id="mainThumbsSection" class="thumbnail-section" style="display:none">
+      <div class="section-header">主图缩略图 <span id="mainThumbCount" class="count-badge"></span></div>
+      <div id="thumbnails" class="thumbnails-grid">
+      </div>
+    </div>
+
+    <div id="detailThumbnailsSection" class="thumbnail-section detail-section" style="display:none">
+      <div class="section-header">详情页图片 <span id="detailThumbCount" class="count-badge"></span></div>
+      <div id="detailThumbnails" class="detail-thumbnails-scroll">
+      </div>
+    </div>
+
+    <div id="longImagePreviewSection" class="thumbnail-section detail-section" style="display:none">
+      <div class="section-header">详情长图 <span id="longImageCount" class="count-badge"></span></div>
+      <div class="long-image-preview-wrap">
+        <img id="longImagePreviewImg" class="long-image-preview" alt="详情长图预览">
+      </div>
+    </div>
+
+    <div class="naming-section">
+      <div class="section-row">
+        <div class="section-label">命名规范</div>
+        <button id="editNamingBtn" class="btn btn-orange">编辑规范</button>
+      </div>
+      <div id="namingPreview" class="naming-preview">
+        <pre id="namingTree">保存位置/
+ └── 店铺名/
+     └── 分类/
+         ├── 店铺名_主图_1.jpg
+         ├── 店铺名_主图_2.jpg
+         ├── 店铺名_主图_3.jpg
+         ├── 店铺名_主图_4.jpg
+         └── 店铺名_主图_5.jpg</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图片预览模态框 -->
+  <div id="imagePreviewModal" class="modal hidden">
+    <div class="modal-content image-preview-content">
+      <button id="closeImagePreviewBtn" class="modal-close">&times;</button>
+      <div id="previewStage" class="preview-stage">
+        <button id="previewPrevBtn" class="preview-nav preview-nav-prev" type="button" aria-label="上一张">&#10094;</button>
+        <img id="previewImage" class="preview-image" alt="图片预览" draggable="false">
+        <button id="previewNextBtn" class="preview-nav preview-nav-next" type="button" aria-label="下一张">&#10095;</button>
+      </div>
+      <div class="preview-toolbar">
+        <button id="previewZoomOutBtn" class="preview-tool-btn" type="button" aria-label="缩小">−</button>
+        <span id="previewZoomValue" class="preview-zoom-value">100%</span>
+        <button id="previewZoomInBtn" class="preview-tool-btn" type="button" aria-label="放大">＋</button>
+        <button id="previewResetBtn" class="preview-reset-btn" type="button">重置</button>
+      </div>
+      <div id="previewInfo" class="preview-info"></div>
+    </div>
+  </div>
+
+  <!-- 命名规范编辑模态框 -->
+  <div id="namingModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>命名规范设置</h2>
+        <button id="closeModalBtn" class="modal-close">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-section">
+          <h3>📁 文件命名规范</h3>
+          <div class="input-group">
+            <label>文件名格式</label>
+            <input type="text" id="filenameFormat" value="{店铺名}_主图_{序号}" placeholder="{店铺名}_主图_{序号}">
+            <div class="tag-hint">
+              <span class="tag" data-tag="{店铺名}">店铺名</span>
+              <span class="tag" data-tag="{产品名}">产品名</span>
+              <span class="tag" data-tag="{分类}">分类</span>
+              <span class="tag" data-tag="{序号}">序号</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <label>文件扩展名</label>
+            <select id="fileExt">
+              <option value=".jpg">.jpg</option>
+              <option value=".png">.png</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>📂 目录结构</h3>
+          <div class="input-group">
+            <label>一级目录</label>
+            <select id="dirLevel1">
+              <option value="shop">店铺名</option>
+              <option value="category">分类</option>
+              <option value="product">产品名</option>
+              <option value="none">（无）</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>二级目录</label>
+            <select id="dirLevel2">
+              <option value="category">分类</option>
+              <option value="shop">店铺名</option>
+              <option value="product" selected>产品名</option>
+              <option value="none">（无）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>🏷️ 分类自动识别规则</h3>
+          <p class="section-desc">按标题关键词匹配，从上到下优先匹配</p>
+          <div id="rulesList" class="rules-list"></div>
+          <div class="add-rule-row">
+            <input type="text" id="newRuleKeyword" placeholder="关键词（多个用逗号分隔）">
+            <input type="text" id="newRuleCategory" placeholder="分类名">
+            <button id="addRuleBtn" class="btn btn-green">添加</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h3>👁️ 实时预览</h3>
+          <div class="input-group">
+            <label>测试标题（用于预览）</label>
+            <input type="text" id="testTitle" value="NatureMade天维美辅酶q10心脏coq10官方旗舰店正品美国原装进口" placeholder="输入商品标题测试分类识别">
+          </div>
+          <div class="preview-box">
+            <pre id="modalNamingPreview">保存位置/
+ └── NatureMade天维美旗舰店/
+     └── 辅酶Q10/
+         ├── NatureMade天维美旗舰店_主图_1.jpg
+         ├── NatureMade天维美旗舰店_主图_2.jpg
+         └── ...</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="footer-buttons">
+          <button id="resetRulesBtn" class="btn btn-outline">恢复默认</button>
+          <button id="saveNamingBtn" class="btn btn-green" style="flex:1;">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "天猫主图下载器 V4.1",
+  "version": "4.1.0",
+  "description": "自动提取天猫/淘宝商品主图和详情页图片，支持自定义命名规范和分类规则，按规范命名下载并创建目录结构",
+  "author": "TMall Image Downloader",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.tmall.com/*",
+    "*://*.tmall.hk/*",
+    "*://*.taobao.com/*",
+    "*://*.alicdn.com/*",
+    "*://*.alibaba.com/*",
+    "*://*.tbcdn.cn/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "天猫主图下载器 V4.1",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
